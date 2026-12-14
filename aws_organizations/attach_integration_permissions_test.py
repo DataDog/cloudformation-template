@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 
 import json
+import logging
 import sys
 import unittest
 from unittest.mock import patch, Mock, MagicMock, call
@@ -27,6 +28,9 @@ from attach_integration_permissions import (
     BASE_POLICY_PREFIX_RESOURCE_COLLECTION,
     LEGACY_POLICY_NAME_STANDARD,
     LEGACY_PREFIX_RESOURCE_COLLECTION,
+    handler,
+    safe_error_category,
+    safe_policy_identifier,
 )
 
 
@@ -391,6 +395,74 @@ class TestUpgradeSafePolicyNames(unittest.TestCase):
             self._names(BASE_POLICY_PREFIX_INSTRUMENTATION) & self._names(self.LEGACY_PREFIX_INSTRUMENTATION),
             set(),
         )
+
+
+class TestSafeLogging(unittest.TestCase):
+    # CWE-117 / CWE-93: nothing derived from the CloudFormation event or from exception text may
+    # reach CloudWatch or the CloudFormation response.
+    INJECTION = "evil\r\nINFO forged log line"
+
+    def test_safe_policy_identifier_accepts_valid_name(self):
+        self.assertEqual(safe_policy_identifier("datadog-aws-integration-x-1"), "datadog-aws-integration-x-1")
+
+    def test_safe_policy_identifier_rejects_crlf_and_non_strings(self):
+        for value in (self.INJECTION, "a b", "", "a" * 129, None, 5):
+            self.assertEqual(safe_policy_identifier(value), "<invalid IAM identifier>")
+
+    def test_safe_error_category_allowlists_aws_codes(self):
+        error = Exception(self.INJECTION)
+        error.response = {"Error": {"Code": "Throttling", "Message": self.INJECTION}}
+        self.assertEqual(safe_error_category(error), "Throttling")
+        error.response = {"Error": {"Code": self.INJECTION}}
+        self.assertEqual(safe_error_category(error), "Exception")
+        self.assertEqual(safe_error_category(Exception(self.INJECTION)), "Exception")
+
+    @patch("attach_integration_permissions.cfnresponse")
+    @patch("attach_integration_permissions.boto3.client")
+    def test_handler_does_not_log_event_or_echo_exception(self, mock_client, mock_cfn):
+        mock_client.side_effect = Exception(self.INJECTION)
+        event = {
+            "RequestType": "Create",
+            "ResponseURL": "https://example.invalid/" + self.INJECTION,
+            "ResourceProperties": {
+                "DatadogIntegrationRole": self.INJECTION,
+                "AccountId": "123456789012",
+                "ResourceCollectionPermissions": "true",
+            },
+        }
+        with self.assertLogs(level="DEBUG") as logs:
+            logging.getLogger().info("sentinel")
+            handler(event, None)
+        output = "\n".join(logs.output)
+        self.assertNotIn("evil", output)
+        self.assertNotIn("ResponseURL", output)
+        self.assertEqual(mock_cfn.send.call_args.args[2], mock_cfn.FAILED)
+        self.assertEqual(
+            mock_cfn.send.call_args.kwargs["responseData"],
+            {"Message": "Policy attachment failed (Exception)."},
+        )
+
+    @patch("attach_integration_permissions.urllib.request.urlopen")
+    def test_instrumentation_failure_logs_only_category(self, mock_urlopen):
+        mock_urlopen.side_effect = Exception(self.INJECTION)
+        iam = make_iam_mock()
+        with self.assertLogs(level="WARNING") as logs:
+            attach_instrumentation_permissions(
+                iam, "role", "123456789012", "aws", "datadoghq.com", ["lambda"], []
+            )
+        output = "\n".join(logs.output)
+        self.assertNotIn("evil", output)
+        self.assertIn("(Exception)", output)
+
+    def test_policy_name_with_crlf_is_not_logged(self):
+        iam = make_iam_mock(cleanup_side_effects=False)
+        iam.detach_role_policy.side_effect = Exception(self.INJECTION)
+        with self.assertLogs(level="ERROR") as logs:
+            _detach = __import__("attach_integration_permissions")._detach_and_delete_policy
+            _detach(iam, "role", "arn:aws:iam::123456789012:policy/x", self.INJECTION)
+        output = "\n".join(logs.output)
+        self.assertNotIn("evil", output)
+        self.assertIn("<invalid IAM identifier>", output)
 
 
 if __name__ == "__main__":
