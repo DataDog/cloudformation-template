@@ -413,6 +413,8 @@ class TestSafeLogging(unittest.TestCase):
         error = Exception(self.INJECTION)
         error.response = {"Error": {"Code": "Throttling", "Message": self.INJECTION}}
         self.assertEqual(safe_error_category(error), "Throttling")
+        error.response = {"Error": {"Code": "InvalidInput"}}
+        self.assertEqual(safe_error_category(error), "InvalidInput")
         error.response = {"Error": {"Code": self.INJECTION}}
         self.assertEqual(safe_error_category(error), "Exception")
         self.assertEqual(safe_error_category(Exception(self.INJECTION)), "Exception")

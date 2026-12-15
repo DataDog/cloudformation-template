@@ -616,24 +616,11 @@ Resources:
           RESOURCE_COLLECTION_PERMISSIONS_API_URL = "https://api.datadoghq.com/api/v2/integration/aws/iam_permissions/resource_collection?chunked=true"
           INSTRUMENTATION_PERMISSIONS_API_PATH = "/api/unstable/instrumenter/aws/iam_permissions"
           IAM_POLICY_NAME_PATTERN = re.compile(r"[\w+=,.@-]{1,128}", re.ASCII)
+          AWS_ERROR_CODE_PATTERN = re.compile(r"[A-Za-z0-9]{1,64}")
 
 
           class DatadogAPIError(Exception):
               pass
-
-
-          # Only known AWS error codes may be included in logs or CloudFormation responses.
-          SAFE_AWS_ERROR_CODES = {
-              "AccessDenied",
-              "AccessDeniedException",
-              "DeleteConflict",
-              "EntityAlreadyExists",
-              "LimitExceeded",
-              "MalformedPolicyDocument",
-              "NoSuchEntity",
-              "ServiceFailure",
-              "Throttling",
-          }
 
 
           def safe_policy_identifier(value, pattern=IAM_POLICY_NAME_PATTERN):
@@ -648,7 +635,7 @@ Resources:
                   details = response.get("Error")
                   if isinstance(details, dict):
                       code = details.get("Code")
-                      if isinstance(code, str) and code in SAFE_AWS_ERROR_CODES:
+                      if isinstance(code, str) and AWS_ERROR_CODE_PATTERN.fullmatch(code):
                           return code
               return type(error).__name__
 
