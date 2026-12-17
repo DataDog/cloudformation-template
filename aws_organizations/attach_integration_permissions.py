@@ -1,5 +1,6 @@
 import json
 import logging
+import re
 from urllib.request import Request
 import urllib.error
 import urllib.parse
@@ -33,10 +34,29 @@ LEGACY_PREFIX_RESOURCE_COLLECTION = "datadog-aws-integration-resource-collection
 STANDARD_PERMISSIONS_API_URL = "https://api.datadoghq.com/api/v2/integration/aws/iam_permissions/standard"
 RESOURCE_COLLECTION_PERMISSIONS_API_URL = "https://api.datadoghq.com/api/v2/integration/aws/iam_permissions/resource_collection?chunked=true"
 INSTRUMENTATION_PERMISSIONS_API_PATH = "/api/unstable/instrumenter/aws/iam_permissions"
+IAM_POLICY_NAME_PATTERN = re.compile(r"[\w+=,.@-]{1,128}", re.ASCII)
+AWS_ERROR_CODE_PATTERN = re.compile(r"[A-Za-z0-9]{1,64}")
 
 
 class DatadogAPIError(Exception):
     pass
+
+
+def safe_policy_identifier(value, pattern=IAM_POLICY_NAME_PATTERN):
+    if isinstance(value, str) and len(value) <= 512 and pattern.fullmatch(value):
+        return value
+    return "<invalid IAM identifier>"
+
+
+def safe_error_category(error):
+    response = getattr(error, "response", None)
+    if isinstance(response, dict):
+        details = response.get("Error")
+        if isinstance(details, dict):
+            code = details.get("Code")
+            if isinstance(code, str) and AWS_ERROR_CODE_PATTERN.fullmatch(code):
+                return code
+    return type(error).__name__
 
 
 def fetch_permissions_from_datadog(api_url):
@@ -80,16 +100,27 @@ def _detach_and_delete_policy(iam_client, role_name, policy_arn, policy_name):
     except iam_client.exceptions.NoSuchEntityException:
         pass
     except Exception as e:
-        LOGGER.error(f"Error detaching policy {policy_name}: {str(e)}")
+        LOGGER.error(
+            "Error detaching policy %s (%s)",
+            safe_policy_identifier(policy_name),
+            safe_error_category(e),
+        )
 
     try:
         iam_client.delete_policy(PolicyArn=policy_arn)
     except iam_client.exceptions.NoSuchEntityException:
         pass
     except iam_client.exceptions.DeleteConflictException:
-        LOGGER.warning(f"Policy {policy_name} still attached, skipping delete")
+        LOGGER.warning(
+            "Policy %s still attached, skipping delete",
+            safe_policy_identifier(policy_name),
+        )
     except Exception as e:
-        LOGGER.error(f"Error deleting policy {policy_name}: {str(e)}")
+        LOGGER.error(
+            "Error deleting policy %s (%s)",
+            safe_policy_identifier(policy_name),
+            safe_error_category(e),
+        )
 
 
 def _cleanup_chunked_policies(iam_client, role_name, account_id, partition, prefix, max_policies=10):
@@ -106,7 +137,11 @@ def _cleanup_base_policies(iam_client, role_name, account_id, partition, rc_pref
     except iam_client.exceptions.NoSuchEntityException:
         pass
     except Exception as e:
-        LOGGER.error(f"Error deleting inline policy {standard_name}: {str(e)}")
+        LOGGER.error(
+            "Error deleting inline policy %s (%s)",
+            safe_policy_identifier(standard_name),
+            safe_error_category(e),
+        )
 
 
 def cleanup_existing_policies(iam_client, role_name, account_id, partition, max_policies=10):
@@ -146,7 +181,12 @@ def _create_and_attach_policy(iam_client, role_name, policy_name, actions):
         },
         separators=(',', ':'),
     )
-    LOGGER.info(f"Creating policy {policy_name} with {len(actions)} permissions ({len(policy_json)} characters)")
+    LOGGER.info(
+        "Creating policy %s with %d permissions (%d characters)",
+        safe_policy_identifier(policy_name),
+        len(actions),
+        len(policy_json),
+    )
     policy = iam_client.create_policy(PolicyName=policy_name, PolicyDocument=policy_json)
     iam_client.attach_role_policy(RoleName=role_name, PolicyArn=policy['Policy']['Arn'])
 
@@ -178,14 +218,15 @@ def attach_instrumentation_permissions(iam_client, role_name, account_id, partit
 
     try:
         url = build_instrumentation_permissions_url(datadog_site, resource_types)
-        LOGGER.info(f"Fetching instrumentation permissions for {resource_types} from {url}")
+        LOGGER.info("Fetching instrumentation permissions")
         permission_chunks = fetch_permissions_from_datadog(url)
     except Exception as e:
         if fail_on_error:
             raise
         LOGGER.warning(
-            f"Failed to fetch instrumentation permissions for {resource_types}: {e}. "
-            "Leaving any previously-attached instrumentation policies in place."
+            "Failed to fetch instrumentation permissions (%s). "
+            "Leaving any previously-attached instrumentation policies in place.",
+            safe_error_category(e),
         )
         return
 
@@ -197,7 +238,11 @@ def attach_instrumentation_permissions(iam_client, role_name, account_id, partit
         except Exception as e:
             if fail_on_error:
                 raise
-            LOGGER.warning(f"Failed to create/attach instrumentation policy {policy_name}: {e}. Continuing.")
+            LOGGER.warning(
+                "Failed to create/attach instrumentation policy %s (%s). Continuing.",
+                safe_policy_identifier(policy_name),
+                safe_error_category(e),
+            )
 
 
 def handle_delete(event, context):
@@ -213,8 +258,13 @@ def handle_delete(event, context):
         cleanup_instrumentation_policies(iam_client, role_name, account_id, partition)
         cfnresponse.send(event, context, cfnresponse.SUCCESS, responseData={})
     except Exception as e:
-        LOGGER.error(f"Error deleting policy: {str(e)}")
-        cfnresponse.send(event, context, cfnresponse.FAILED, responseData={"Message": str(e)})
+        category = safe_error_category(e)
+        LOGGER.error("Error deleting policy (%s)", category)
+        # cfnresponse prints response data to CloudWatch; never echo exception text.
+        cfnresponse.send(
+            event, context, cfnresponse.FAILED,
+            responseData={"Message": f"Policy deletion failed ({category})."},
+        )
 
 
 def handle_create_update(event, context):
@@ -246,12 +296,15 @@ def handle_create_update(event, context):
         )
         cfnresponse.send(event, context, cfnresponse.SUCCESS, responseData={})
     except Exception as e:
-        LOGGER.error(f"Error creating/attaching policy: {str(e)}")
-        cfnresponse.send(event, context, cfnresponse.FAILED, responseData={"Message": str(e)})
+        category = safe_error_category(e)
+        LOGGER.error("Error creating/attaching policy (%s)", category)
+        cfnresponse.send(
+            event, context, cfnresponse.FAILED,
+            responseData={"Message": f"Policy attachment failed ({category})."},
+        )
 
 
 def handler(event, context):
-    LOGGER.info("Event received: %s", json.dumps(event))
     if event['RequestType'] == 'Delete':
         handle_delete(event, context)
     else:
