@@ -2,19 +2,44 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: Datadog Agentless Scanner CloudFormation deployment template
 Parameters:
+  AuthenticationMode:
+    Type: String
+    Default: api_keys
+    AllowedValues:
+      - api_keys
+      - wif
+    Description: >-
+      Authentication mode for Datadog setup API calls and scanner intake.
+      Use "wif" to authenticate via AWS Workload Identity Federation without
+      passing plaintext API or Application keys.
+  DatadogOrgUUID:
+    Type: String
+    Default: ''
+    AllowedPattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})?$"
+    Description: Datadog organization UUID (required when AuthenticationMode is "wif").
+  WifSetupRoleName:
+    Type: String
+    Default: DatadogAgentlessWifSetupRole
+    AllowedPattern: "^[A-Za-z0-9_+=,.@-]{1,64}$"
+    Description: >-
+      Fixed IAM role name used by the setup Lambda in "wif" mode. Must match a
+      Datadog AWS WIF persona mapping: arn:aws:sts::<account-id>:assumed-role/<WifSetupRoleName>/*
   DatadogAPIKey:
     Type: String
-    AllowedPattern: "[0-9a-f]{32}"
+    Default: ''
+    AllowedPattern: "^([0-9a-f]{32})?$"
     Description: >-
       API key for the Datadog account (find at https://app.datadoghq.com/organization-settings/api-keys).
       To enable Agentless Scanning (find at https://docs.datadoghq.com/security/cloud_security_management/agentless_scanning),
-      you must use a Remote Configuration-enabled API key (find at https://docs.datadoghq.com/security/cloud_security_management/setup/agentless_scanning/)
+      you must use a Remote Configuration-enabled API key (find at https://docs.datadoghq.com/security/cloud_security_management/setup/agentless_scanning/).
+      Leave empty when AuthenticationMode is "wif".
     NoEcho: true
 
   DatadogAPPKey:
     Type: String
-    AllowedPattern: "([0-9a-f]{40})|(ddapp_[a-zA-Z0-9]{34})"
-    Description: APP key for the Datadog account
+    Default: ''
+    AllowedPattern: "^(([0-9a-f]{40})|(ddapp_[a-zA-Z0-9]{34}))?$"
+    Description: APP key for the Datadog account (leave empty when AuthenticationMode is "wif")
     NoEcho: true
 
   DatadogIntegrationRoleName:
@@ -161,9 +186,15 @@ Conditions:
   CreateSecurityGroup: !Equals
     - !Ref 'ScannerSecurityGroupId'
     - ''
-  CreateDatadogApiKeySecret: !Equals
-    - !Ref 'DatadogAPIKeySecretArn'
-    - ''
+  UseWifAuth: !Equals
+    - !Ref 'AuthenticationMode'
+    - 'wif'
+  UseApiKeysAuth: !Not [!Condition UseWifAuth]
+  CreateDatadogApiKeySecret: !And
+    - !Condition UseApiKeysAuth
+    - !Equals
+      - !Ref 'DatadogAPIKeySecretArn'
+      - ''
   OfflineModeEnabled: !Equals
     - !Ref 'ScannerOfflineModeEnabled'
     - 'true'
@@ -175,10 +206,19 @@ Rules:
       - Assert: !And [!Not [!Equals [!Ref 'ScannerVPCId', '']], !Not [!Equals [!Ref 'ScannerSubnetId', '']]]
         AssertDescription: 'ScannerVPCId and ScannerSubnetId should be specified together'
   MustSetDatadogAPIKey:
-    AssertDescription: 'Checking arguments DatadogAPIKey and DatadogAPIKeySecretArn'
+    AssertDescription: 'Checking arguments DatadogAPIKey and DatadogAPIKeySecretArn in api_keys mode'
+    RuleCondition: !Equals [!Ref 'AuthenticationMode', 'api_keys']
     Assertions:
       - Assert: !Or [!Not [!Equals [!Ref DatadogAPIKey, '']], !Not [!Equals [!Ref DatadogAPIKeySecretArn, '']]]
-        AssertDescription: 'DatadogApiKey and DatadogApiKeySecretArn should not be specified together'
+        AssertDescription: 'DatadogAPIKey or DatadogAPIKeySecretArn must be set when AuthenticationMode is api_keys'
+      - Assert: !Not [!Equals [!Ref DatadogAPPKey, '']]
+        AssertDescription: 'DatadogAPPKey must be set when AuthenticationMode is api_keys'
+  MustSetOrgUuidForWif:
+    AssertDescription: 'Checking DatadogOrgUUID in wif mode'
+    RuleCondition: !Equals [!Ref 'AuthenticationMode', 'wif']
+    Assertions:
+      - Assert: !Not [!Equals [!Ref DatadogOrgUUID, '']]
+        AssertDescription: 'DatadogOrgUUID must be set when AuthenticationMode is wif'
   MustMatchAccountId:
     AssertDescription: 'Checking that provided account ID matches the actual AWS account ID'
     Assertions:
@@ -324,7 +364,14 @@ Resources:
 
               DD_HOSTNAME="agentless-scanning-$IMDS_AWS_REGION-$IMDS_INSTANCE_ID"
               DD_SITE="${DatadogSite}"
-              DD_API_KEY="ENC[${SecretAPIKeyArn}]"
+              DD_AUTH_MODE="${AuthenticationMode}"
+              DD_ORG_UUID="${DatadogOrgUUID}"
+              if [[ "$DD_AUTH_MODE" == "wif" ]]; then
+                DD_AGENT_API_KEY="ENC[wif_intake_key]"
+              else
+                DD_AGENT_API_KEY="ENC[${SecretAPIKeyArn}]"
+                DD_SCANNER_API_KEY="$DD_AGENT_API_KEY"
+              fi
               DD_AGENTLESS_VERSION="${ScannerVersion}"
               DD_AGENTLESS_CHANNEL="${ScannerChannel}"
 
@@ -394,7 +441,7 @@ Resources:
 
               # Custom configuration for agent
               cat <<EOF > /etc/datadog-agent/datadog.yaml
-              api_key: $DD_API_KEY
+              api_key: $DD_AGENT_API_KEY
               site: $DD_SITE
               hostname: $DD_HOSTNAME
               logs_enabled: true
@@ -403,16 +450,88 @@ Resources:
               secret_backend_command: /usr/local/bin/dd-secret-backend
               EOF
 
-              cat <<EOF > /usr/local/bin/dd-secret-backend
+              if [[ "$DD_AUTH_MODE" == "wif" ]]; then
+                cat <<'WIFEOF' > /usr/local/bin/dd-secret-backend.py
+              #!/usr/bin/env python3
+              import base64, hashlib, hmac, json, os, sys, urllib.request
+              from datetime import datetime, timezone
+
+              def _imds(path, token):
+                  req = urllib.request.Request(f"http://169.254.169.254/latest/{path}", headers={"X-aws-ec2-metadata-token": token})
+                  with urllib.request.urlopen(req, timeout=5) as r:
+                      return r.read().decode("utf-8").strip()
+
+              def _sign(key, msg):
+                  return hmac.new(key, msg.encode("utf-8"), hashlib.sha256).digest()
+
+              def fetch_wif_intake_key(site, org_uuid, region):
+                  tok_req = urllib.request.Request("http://169.254.169.254/latest/api/token", method="PUT", headers={"X-aws-ec2-metadata-token-ttl-seconds": "60"})
+                  with urllib.request.urlopen(tok_req, timeout=5) as r:
+                      imds_tok = r.read().decode("utf-8").strip()
+                  role = _imds("meta-data/iam/security-credentials/", imds_tok).splitlines()[0].strip()
+                  creds = json.loads(_imds(f"meta-data/iam/security-credentials/{role}", imds_tok))
+                  ak, sk, st = creds["AccessKeyId"], creds["SecretAccessKey"], creds["Token"]
+                  now = datetime.now(timezone.utc)
+                  amz_date, datestamp = now.strftime("%Y%m%dT%H%M%SZ"), now.strftime("%Y%m%d")
+                  host = f"sts.{region}.{'amazonaws.com.cn' if region.startswith('cn-') else 'amazonaws.com'}"
+                  url, body = f"https://{host}", "Action=GetCallerIdentity&Version=2011-06-15"
+                  ct = "application/x-www-form-urlencoded; charset=utf-8"
+                  payload_hash = hashlib.sha256(body.encode("utf-8")).hexdigest()
+                  canon_hdrs = f"content-type:{ct}\nhost:{host}\nx-amz-date:{amz_date}\nx-amz-security-token:{st}\nx-ddog-org-id:{org_uuid}\n"
+                  signed_hdrs = "content-type;host;x-amz-date;x-amz-security-token;x-ddog-org-id"
+                  canon_req = f"POST\n/\n\n{canon_hdrs}\n{signed_hdrs}\n{payload_hash}"
+                  scope = f"{datestamp}/{region}/sts/aws4_request"
+                  sts_str = f"AWS4-HMAC-SHA256\n{amz_date}\n{scope}\n{hashlib.sha256(canon_req.encode()).hexdigest()}"
+                  k_sig = _sign(_sign(_sign(_sign(("AWS4" + sk).encode(), datestamp), region), "sts"), "aws4_request")
+                  sig = hmac.new(k_sig, sts_str.encode(), hashlib.sha256).hexdigest()
+                  auth = f"AWS4-HMAC-SHA256 Credential={ak}/{scope}, SignedHeaders={signed_hdrs}, Signature={sig}"
+                  hdrs = json.dumps({"Authorization": [auth], "Content-Type": [ct], "Host": [host], "X-Amz-Date": [amz_date], "X-Amz-Security-Token": [st], "X-Ddog-Org-Id": [org_uuid]}, sort_keys=True)
+                  b64 = lambda s: base64.b64encode(s.encode()).decode("ascii")
+                  proof = "|".join((b64(body), b64(hdrs), "POST", b64(url)))
+                  ereq = urllib.request.Request(f"https://api.{site}/api/v2/intake-key", data=b"", method="POST", headers={"Authorization": f"Delegated {proof}", "Accept": "application/vnd.api+json", "Dd-Call-Source": "aws-agentless-wif"})
+                  with urllib.request.urlopen(ereq, timeout=15) as r:
+                      key = (json.loads(r.read() or b"{}").get("data", {}).get("attributes", {}).get("api_key") or "").strip()
+                  if not key:
+                      raise RuntimeError("empty api_key from Datadog WIF intake exchange")
+                  return key
+
+              site, org_uuid, region = os.environ["DD_SITE"], os.environ["DD_ORG_UUID"], os.environ["AWS_REGION"]
+              if "--raw" in sys.argv:
+                  sys.stdout.write(fetch_wif_intake_key(site, org_uuid, region))
+                  sys.exit(0)
+              req = json.loads(sys.stdin.read() or "{}")
+              out, cached = {}, None
+              for h in req.get("secrets", []):
+                  try:
+                      if h == "wif_intake_key":
+                          if cached is None:
+                              cached = fetch_wif_intake_key(site, org_uuid, region)
+                          out[h] = {"value": cached}
+                      else:
+                          out[h] = {"error": f"unknown handle: {h}"}
+                  except Exception as exc:
+                      out[h] = {"error": str(exc)}
+              sys.stdout.write(json.dumps(out))
+              WIFEOF
+                cat <<EOF > /usr/local/bin/dd-secret-backend
+              #!/bin/bash
+              exec env DD_SITE="$DD_SITE" DD_ORG_UUID="$DD_ORG_UUID" AWS_REGION="$IMDS_AWS_REGION" /usr/local/bin/dd-secret-backend.py "\$@"
+              EOF
+                chown dd-agent: /usr/local/bin/dd-secret-backend /usr/local/bin/dd-secret-backend.py
+                chmod 700 /usr/local/bin/dd-secret-backend /usr/local/bin/dd-secret-backend.py
+                DD_SCANNER_API_KEY="$(/usr/local/bin/dd-secret-backend --raw)"
+              else
+                cat <<EOF > /usr/local/bin/dd-secret-backend
               #!/bin/bash
               datadog-agentless-scanner secrets || exit 1
               EOF
-              chown dd-agent: /usr/local/bin/dd-secret-backend
-              chmod 700 /usr/local/bin/dd-secret-backend
+                chown dd-agent: /usr/local/bin/dd-secret-backend
+                chmod 700 /usr/local/bin/dd-secret-backend
+              fi
 
               cat <<EOF > /etc/datadog-agent/agentless-scanner.yaml
               hostname: $DD_HOSTNAME
-              api_key: $DD_API_KEY
+              api_key: $DD_SCANNER_API_KEY
               site: $DD_SITE
               installation_mode: cloudformation
               installation_version: <VERSION_PLACEHOLDER>
@@ -471,6 +590,7 @@ Resources:
 
   ScannerAgentPolicyReadApiKeySecret:
     Type: AWS::IAM::ManagedPolicy
+    Condition: UseApiKeysAuth
     Properties:
       PolicyDocument:
         Version: '2012-10-17'
@@ -715,7 +835,7 @@ Resources:
       MaxSessionDuration: 3600
       ManagedPolicyArns:
         - !Ref 'ScannerAgentPolicy'
-        - !Ref 'ScannerAgentPolicyReadApiKeySecret'
+        - !If [UseApiKeysAuth, !Ref 'ScannerAgentPolicyReadApiKeySecret', !Ref 'AWS::NoValue']
       Description: Role used by the Datadog agentless scanner instance
       Tags:
         - Key: Datadog
@@ -1013,6 +1133,7 @@ Resources:
   LambdaExecutionRoleDatadogAgentlessAPICall:
     Type: AWS::IAM::Role
     Properties:
+      RoleName: !If [UseWifAuth, !Ref 'WifSetupRoleName', !Ref 'AWS::NoValue']
       AssumeRolePolicyDocument:
         Version: '2012-10-17'
         Statement:
@@ -1053,6 +1174,9 @@ Resources:
     Properties:
       ServiceToken: !GetAtt "DatadogAgentlessAPICallFunction.Arn"
       TemplateVersion: "<VERSION_PLACEHOLDER>"
+      AuthenticationMode: !Ref "AuthenticationMode"
+      DatadogOrgUUID: !Ref "DatadogOrgUUID"
+      ScannerInstanceRoleName: !Ref "ScannerInstanceRole"
       APIKey: !Ref "DatadogAPIKey"
       APPKey: !Ref "DatadogAPPKey"
       DatadogSite: !Ref "DatadogSite"
