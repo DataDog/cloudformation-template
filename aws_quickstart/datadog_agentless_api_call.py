@@ -1,14 +1,136 @@
 #!/usr/bin/env python3
 
+import base64
 import json
 import logging
+import os
 import re
 import signal
-from urllib.request import build_opener, HTTPHandler, HTTPError, Request
+import uuid
+from urllib.request import build_opener, HTTPHandler, HTTPError, HTTPRedirectHandler, Request
 import urllib.parse
 
 LOGGER = logging.getLogger()
 IAM_ROLE_NAME_PATTERN = re.compile(r"[\w+=,.@-]{1,64}", re.ASCII)
+WIF_SITES = frozenset({
+    "datadoghq.com",
+    "datadoghq.eu",
+    "us3.datadoghq.com",
+    "us5.datadoghq.com",
+    "ap1.datadoghq.com",
+    "ap2.datadoghq.com",
+    "uk1.datadoghq.com",
+    "datad0g.com",
+})
+STS_GET_CALLER_IDENTITY_BODY = "Action=GetCallerIdentity&Version=2011-06-15"
+
+
+class _NoRedirectHandler(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def _build_wif_proof(org_uuid, region):
+    import boto3
+    from botocore.auth import SigV4Auth
+    from botocore.awsrequest import AWSRequest
+
+    creds = boto3.Session().get_credentials().get_frozen_credentials()
+    suffix = "amazonaws.com.cn" if region.startswith("cn-") else "amazonaws.com"
+    host = f"sts.{region}.{suffix}"
+    url = f"https://{host}"
+    req = AWSRequest(
+        method="POST",
+        url=url,
+        data=STS_GET_CALLER_IDENTITY_BODY,
+        headers={
+            "Content-Type": "application/x-www-form-urlencoded; charset=utf-8",
+            "Host": host,
+            "X-Ddog-Org-Id": org_uuid,
+        },
+    )
+    SigV4Auth(creds, "sts", region).add_auth(req)
+    headers_json = json.dumps({k: [v] for k, v in req.headers.items()}, sort_keys=True)
+    b64 = lambda s: base64.b64encode(s.encode("utf-8")).decode("ascii")
+    return "|".join((b64(STS_GET_CALLER_IDENTITY_BODY), b64(headers_json), "POST", b64(url)))
+
+
+def fetch_wif_delegated_token(dd_site, org_uuid):
+    if dd_site not in WIF_SITES:
+        raise ValueError(f"Unsupported Datadog site for AWS WIF: {dd_site}")
+    canonical = str(uuid.UUID(org_uuid))
+    if canonical != org_uuid.lower():
+        raise ValueError("DatadogOrgUUID must be a canonical UUID")
+    region = os.environ.get("AWS_REGION", "us-east-1")
+    proof = _build_wif_proof(canonical, region)
+    req = Request(
+        f"https://api.{dd_site}/api/v2/delegated-token",
+        data=b"",
+        headers={
+            "Authorization": f"Delegated {proof}",
+            "Accept": "application/vnd.api+json",
+            "Dd-Call-Source": "cfn-agentless-wif",
+        },
+        method="POST",
+    )
+    with build_opener(_NoRedirectHandler()).open(req, timeout=15) as resp:
+        payload = json.loads(resp.read() or b"{}")
+    token = (payload.get("data", {}).get("attributes", {}).get("access_token") or "").strip()
+    if not token:
+        raise RuntimeError("Datadog WIF delegated-token exchange returned empty access_token")
+    return token
+
+
+def register_scanner_intake_mapping(dd_site, bearer_token, partition, account_id, scanner_role_name):
+    if not scanner_role_name:
+        return None
+    arn_pattern = f"arn:{partition}:sts::{account_id}:assumed-role/{scanner_role_name}/*"
+    body = json.dumps({
+        "data": {
+            "type": "aws_cloud_auth_intake_mapping",
+            "attributes": {"arn_pattern": arn_pattern},
+        }
+    }).encode("utf-8")
+    req = Request(
+        f"https://api.{dd_site}/api/v2/wif/aws/intake_mapping",
+        data=body,
+        headers={
+            "Authorization": f"Bearer {bearer_token}",
+            "Content-Type": "application/vnd.api+json",
+            "Accept": "application/vnd.api+json",
+            "Dd-Call-Source": "cfn-agentless-wif",
+        },
+        method="POST",
+    )
+    try:
+        with build_opener(_NoRedirectHandler()).open(req, timeout=15) as resp:
+            return json.loads(resp.read() or b"{}").get("data", {}).get("id")
+    except HTTPError as e:
+        if e.code == 409:
+            LOGGER.info("Scanner AWS WIF intake mapping already exists.")
+            return None
+        raise
+
+
+def delete_scanner_intake_mapping(dd_site, bearer_token, mapping_id):
+    if not mapping_id or not mapping_id.startswith("wif-map:"):
+        return
+    raw_id = mapping_id.split("wif-map:", 1)[1]
+    req = Request(
+        f"https://api.{dd_site}/api/v2/wif/aws/intake_mapping/{raw_id}",
+        headers={
+            "Authorization": f"Bearer {bearer_token}",
+            "Accept": "application/vnd.api+json",
+            "Dd-Call-Source": "cfn-agentless-wif",
+        },
+        method="DELETE",
+    )
+    try:
+        with build_opener(_NoRedirectHandler()).open(req, timeout=15):
+            pass
+    except HTTPError as e:
+        if e.code != 404:
+            LOGGER.warning("Failed to delete scanner WIF intake mapping (HTTP %d).", e.code)
 
 
 def safe_role_name(value):
@@ -17,35 +139,46 @@ def safe_role_name(value):
     return "<invalid IAM role name>"
 
 
-def call_datadog_agentless_api(context, event, method):
-    template_version = event["ResourceProperties"]["TemplateVersion"]
-    api_key = event["ResourceProperties"]["APIKey"]
-    app_key = event["ResourceProperties"]["APPKey"]
-    dd_site = event["ResourceProperties"]["DatadogSite"]
-    account_id = event["ResourceProperties"]["AccountId"]
-    vulnerability_scanning = event["ResourceProperties"]["VulnerabilityScanning"]
-    sensitive_data = event["ResourceProperties"]["SensitiveData"]
-    compliance_host = event["ResourceProperties"]["ComplianceHost"]
-    # Optional parameters
-    launch_template_id = event["ResourceProperties"].get("LaunchTemplateId")
-    asg_arn = event["ResourceProperties"].get("AutoScalingGroupArn")
-    delegate_role_arn = event["ResourceProperties"].get("DelegateRoleArn")
-    instance_role_arn = event["ResourceProperties"].get("InstanceRoleArn")
-    instance_profile_arn = event["ResourceProperties"].get("InstanceProfileArn")
-    scanner_policy_arn = event["ResourceProperties"].get("ScannerPolicyArn")
-    saas_scanning_policy_arn = event["ResourceProperties"].get("SaaSScanningPolicyArn")
-    orchestrator_policy_arn = event["ResourceProperties"].get("OrchestratorPolicyArn")
-    worker_policy_arn = event["ResourceProperties"].get("WorkerPolicyArn")
-    worker_dspm_policy_arn = event["ResourceProperties"].get("WorkerDSPMPolicyArn")
-
-    # Make the url Request
-    url = f"https://api.{dd_site}/api/v2/agentless_scanning/accounts/aws"
-    headers = {
-        "DD-API-KEY": api_key,
-        "DD-APPLICATION-KEY": app_key,
+def _build_api_headers(props, template_version, bearer_token=None):
+    auth_mode = props.get("AuthenticationMode", "api_keys")
+    if auth_mode == "wif":
+        token = bearer_token or fetch_wif_delegated_token(props["DatadogSite"], props["DatadogOrgUUID"])
+        return {
+            "Authorization": f"Bearer {token}",
+            "Dd-Call-Source": "cfn-agentless-quick-start-wif",
+            "Dd-Installation-Version": template_version,
+        }
+    return {
+        "DD-API-KEY": props["APIKey"],
+        "DD-APPLICATION-KEY": props["APPKey"],
         "Dd-Call-Source": "cfn-agentless-quick-start",
         "Dd-Installation-Version": template_version,
     }
+
+
+def call_datadog_agentless_api(context, event, method, bearer_token=None):
+    props = event["ResourceProperties"]
+    template_version = props["TemplateVersion"]
+    dd_site = props["DatadogSite"]
+    account_id = props["AccountId"]
+    vulnerability_scanning = props["VulnerabilityScanning"]
+    sensitive_data = props["SensitiveData"]
+    compliance_host = props["ComplianceHost"]
+    # Optional parameters
+    launch_template_id = props.get("LaunchTemplateId")
+    asg_arn = props.get("AutoScalingGroupArn")
+    delegate_role_arn = props.get("DelegateRoleArn")
+    instance_role_arn = props.get("InstanceRoleArn")
+    instance_profile_arn = props.get("InstanceProfileArn")
+    scanner_policy_arn = props.get("ScannerPolicyArn")
+    saas_scanning_policy_arn = props.get("SaaSScanningPolicyArn")
+    orchestrator_policy_arn = props.get("OrchestratorPolicyArn")
+    worker_policy_arn = props.get("WorkerPolicyArn")
+    worker_dspm_policy_arn = props.get("WorkerDSPMPolicyArn")
+
+    # Make the url Request
+    url = f"https://api.{dd_site}/api/v2/agentless_scanning/accounts/aws"
+    headers = _build_api_headers(props, template_version, bearer_token=bearer_token)
 
     if method == "DELETE":
         url = f"{url}/{account_id}"
@@ -152,10 +285,26 @@ def handler(event, context):
     try:
         if event["RequestType"] == "Create":
             LOGGER.info("Received Create request.")
-            role_name = event["ResourceProperties"].get("IntegrationRoleName", "")
-            partition = event["ResourceProperties"].get("Partition", "aws")
+            props = event["ResourceProperties"]
+            role_name = props.get("IntegrationRoleName", "")
+            partition = props.get("Partition", "aws")
             ensure_security_audit_policy(role_name, partition)
-            response = call_datadog_agentless_api(context, event, "POST")
+            bearer = None
+            physical_id = None
+            if props.get("AuthenticationMode") == "wif":
+                bearer = fetch_wif_delegated_token(props["DatadogSite"], props["DatadogOrgUUID"])
+                mapping_id = register_scanner_intake_mapping(
+                    props["DatadogSite"],
+                    bearer,
+                    partition,
+                    props["AccountId"],
+                    props.get("ScannerInstanceRoleName", ""),
+                )
+                if mapping_id:
+                    physical_id = f"wif-map:{mapping_id}"
+            response = call_datadog_agentless_api(context, event, "POST", bearer_token=bearer)
+            if physical_id:
+                event = {**event, "PhysicalResourceId": physical_id}
             send_response(
                 event,
                 context,
@@ -174,7 +323,13 @@ def handler(event, context):
             )
         elif event["RequestType"] == "Delete":
             LOGGER.info("Received Delete request.")
-            response = call_datadog_agentless_api(context, event, "DELETE")
+            props = event.get("ResourceProperties", {})
+            bearer = None
+            if props.get("AuthenticationMode") == "wif":
+                bearer = fetch_wif_delegated_token(props["DatadogSite"], props["DatadogOrgUUID"])
+            response = call_datadog_agentless_api(context, event, "DELETE", bearer_token=bearer)
+            if bearer:
+                delete_scanner_intake_mapping(props["DatadogSite"], bearer, event.get("PhysicalResourceId", ""))
             send_response(
                 event,
                 context,
