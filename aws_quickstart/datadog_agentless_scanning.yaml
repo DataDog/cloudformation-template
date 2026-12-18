@@ -794,7 +794,7 @@ Resources:
       Domain: vpc
       Tags:
         - Key: Name
-          Value: DatatogAgentlessScanner
+          Value: DatadogAgentlessScanner
         - Key: Datadog
           Value: 'true'
         - Key: DatadogAgentlessScanner
@@ -808,7 +808,7 @@ Resources:
         - Key: DatadogAgentlessScanner
           Value: 'true'
         - Key: Name
-          Value: DatatogAgentlessScanner
+          Value: DatadogAgentlessScanner
         - Key: Datadog
           Value: 'true'
 
@@ -823,7 +823,7 @@ Resources:
         - Key: DatadogAgentlessScanner
           Value: 'true'
         - Key: Name
-          Value: DatatogAgentlessScanner
+          Value: DatadogAgentlessScanner
       AllocationId: !GetAtt 'VPCNatElasticIP.AllocationId'
 
   VPCRoutePublic:
@@ -857,7 +857,7 @@ Resources:
       VpcId: !GetAtt 'VPCSubnetPublic.VpcId'
       Tags:
         - Key: Name
-          Value: DatatogAgentlessScanner-public
+          Value: DatadogAgentlessScanner-public
         - Key: DatadogAgentlessScanner
           Value: 'true'
         - Key: Datadog
@@ -874,7 +874,7 @@ Resources:
         - Key: DatadogAgentlessScanner
           Value: 'true'
         - Key: Name
-          Value: DatatogAgentlessScanner-private
+          Value: DatadogAgentlessScanner-private
 
   VPCSubnetRouteTableAssociationPrivate:
     Type: AWS::EC2::SubnetRouteTableAssociation
@@ -925,7 +925,7 @@ Resources:
         - Key: Datadog
           Value: 'true'
         - Key: Name
-          Value: DatatogAgentlessScanner-public
+          Value: DatadogAgentlessScanner-public
 
   VPCSubnetPrivate:
     Type: AWS::EC2::Subnet
@@ -944,7 +944,7 @@ Resources:
         - Key: Datadog
           Value: 'true'
         - Key: Name
-          Value: DatatogAgentlessScanner-private
+          Value: DatadogAgentlessScanner-private
 
   VPCGatewayAttachment:
     Type: AWS::EC2::VPCGatewayAttachment
@@ -1004,7 +1004,7 @@ Resources:
       InstanceTenancy: default
       Tags:
         - Key: Name
-          Value: DatatogAgentlessScanner
+          Value: DatadogAgentlessScanner
         - Key: Datadog
           Value: 'true'
         - Key: DatadogAgentlessScanner

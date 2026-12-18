@@ -1,3 +1,7 @@
+# 4.22.2 (December 18, 2026)
+
+- Fix the misspelled `Name` tag (`DatatogAgentlessScanner`) on the Agentless Scanning VPC, subnets, internet gateway, NAT gateway, Elastic IP and route tables. They are now tagged `DatadogAgentlessScanner`.
+
 # 4.22.1 (November 10, 2026)
 
 - Accept personal access tokens in the APPKey parameter of the AWS integration workflow templates.
