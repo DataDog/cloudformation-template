@@ -1,3 +1,7 @@
+# 4.24.0 (Dec 21, 2026)
+
+- Add `us7.datadoghq.com` site support. Affects `main_v2.yaml`, `main_workflow.yaml`, `main_extended.yaml`, `main_extended_workflow.yaml`, `main_agent_installation.yaml`, and `datadog_integration_api_call_v2.yaml`.
+
 # 4.22.1 (November 10, 2026)
 
 - Accept personal access tokens in the APPKey parameter of the AWS integration workflow templates.

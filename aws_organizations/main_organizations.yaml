@@ -30,6 +30,7 @@ Parameters:
       - ap1.datadoghq.com
       - ap2.datadoghq.com
       - uk1.datadoghq.com
+      - us7.datadoghq.com
   IAMRoleName:
     Description: Customize the name of IAM role for Datadog AWS integration
     Type: String
@@ -139,6 +140,9 @@ Mappings:
       AccountIdGovCloud: "486737091498"
     uk1.datadoghq.com:
       AccountId: "117348461845"
+      AccountIdGovCloud: "NOT_APPLICABLE"
+    us7.datadoghq.com:
+      AccountId: "283023606452"
       AccountIdGovCloud: "NOT_APPLICABLE"
 Conditions:
   AgentlessScanningEnabled: !Equals [!Ref AgentlessScanning, "true"]
