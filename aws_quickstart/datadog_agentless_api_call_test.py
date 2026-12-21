@@ -421,5 +421,72 @@ class TestSafeLogging(unittest.TestCase):
         self.assertNotIn("fake-credential", "\n".join(logs.output))
 
 
+class TestAgentlessWifAuth(unittest.TestCase):
+    """Tests for AuthenticationMode == 'wif' delegated token & scanner intake mapping."""
+
+    def setUp(self):
+        self.context = SimpleNamespace(
+            invoked_function_arn="arn:aws:lambda:us-east-1:123456789012:function:DatadogAgentlessAPICallFunction",
+            log_stream_name="stream",
+        )
+        self.wif_event = {
+            "RequestType": "Create",
+            "RequestId": "req-1",
+            "LogicalResourceId": "DatadogAgentlessAPICall",
+            "ResponseURL": "https://example.invalid/cfn",
+            "StackId": "arn:aws:cloudformation:us-east-1:123456789012:stack/DatadogAgentless/abc",
+            "ResourceProperties": {
+                "TemplateVersion": "1.0.0",
+                "AuthenticationMode": "wif",
+                "DatadogOrgUUID": "11111111-2222-4333-8444-555555555555",
+                "ScannerInstanceRoleName": "DatadogAgentless-ScannerInstanceRole-XYZ",
+                "DatadogSite": "datadoghq.com",
+                "AccountId": "123456789012",
+                "Partition": "aws",
+                "VulnerabilityScanning": "true",
+                "SensitiveData": "false",
+                "ComplianceHost": "false",
+            },
+        }
+
+    @patch("datadog_agentless_api_call.urllib.request.urlopen")
+    @patch("datadog_agentless_api_call.is_agentless_scanning_enabled", return_value=False)
+    @patch("datadog_agentless_api_call.fetch_wif_delegated_token", return_value="jwt-wif-123")
+    def test_call_api_uses_bearer_token_in_wif_mode(self, mock_fetch, mock_enabled, mock_urlopen):
+        resp = Mock(status=200)
+        mock_urlopen.return_value = resp
+        res = call_datadog_agentless_api(self.context, self.wif_event, "POST")
+        self.assertEqual(res.status, 200)
+        req = mock_urlopen.call_args[0][0]
+        self.assertEqual(req.get_header("Authorization"), "Bearer jwt-wif-123")
+        self.assertIsNone(req.get_header("Dd-api-key"))
+        self.assertIsNone(req.get_header("Dd-application-key"))
+
+    @patch("datadog_agentless_api_call.send_response")
+    @patch("datadog_agentless_api_call.call_datadog_agentless_api")
+    @patch("datadog_agentless_api_call.register_scanner_intake_mapping", return_value="map-uuid-42")
+    @patch("datadog_agentless_api_call.delete_scanner_intake_mapping")
+    @patch("datadog_agentless_api_call.fetch_wif_delegated_token", return_value="jwt-wif-123")
+    @patch("datadog_agentless_api_call.ensure_security_audit_policy")
+    def test_handler_registers_and_deletes_scanner_intake_mapping(
+        self, mock_audit, mock_tok, mock_del_map, mock_reg_map, mock_api, mock_send
+    ):
+        mock_api.return_value = Mock(status=200)
+        handler(self.wif_event, self.context)
+        mock_reg_map.assert_called_once_with(
+            "datadoghq.com",
+            "jwt-wif-123",
+            "aws",
+            "123456789012",
+            "DatadogAgentless-ScannerInstanceRole-XYZ",
+        )
+        sent_event = mock_send.call_args.args[0]
+        self.assertEqual(sent_event["PhysicalResourceId"], "wif-map:map-uuid-42")
+
+        del_event = {**self.wif_event, "RequestType": "Delete", "PhysicalResourceId": "wif-map:map-uuid-42"}
+        handler(del_event, self.context)
+        mock_del_map.assert_called_once_with("datadoghq.com", "jwt-wif-123", "wif-map:map-uuid-42")
+
+
 if __name__ == "__main__":
     unittest.main()
