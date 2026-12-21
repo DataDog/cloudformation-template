@@ -1,4 +1,4 @@
-# 4.23.0 (Dec 15, 2026)
+# 4.24.0 (Dec 21, 2026)
 
 - Add `us7.datadoghq.com` site support. Affects `main_v2.yaml`, `main_workflow.yaml`, `main_extended.yaml`, `main_extended_workflow.yaml`, `main_agent_installation.yaml`, and `datadog_integration_api_call_v2.yaml`.
 
