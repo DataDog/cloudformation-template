@@ -1,3 +1,7 @@
+## 0.0.6
+
+Tag S3 buckets created for legacy CUR and CUR 2.0 with `datadog_integration_managed=true`. Existing buckets selected during setup are unchanged.
+
 ## 0.0.5
 
 Conditionally add capacity reservation and IAM principal columns to the CUR 2.0 query when the corresponding table configurations are enabled.

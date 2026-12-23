@@ -1,6 +1,6 @@
 # 4.25.0 (December 23, 2026)
 
-- Tag the workflow status Lambda and the integration role, Forwarder, and Agentless Scanning nested stacks with `DatadogIntegrationManaged=true` in `main_workflow.yaml` and `main_extended_workflow.yaml`.
+- Tag the workflow status Lambda and the integration role, Forwarder, and Agentless Scanning nested stacks with `datadog_integration_managed=true` in `main_workflow.yaml` and `main_extended_workflow.yaml`.
 
 # 4.24.0 (Dec 21, 2026)
 

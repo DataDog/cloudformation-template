@@ -70,7 +70,7 @@ class TestAgentlessWorkflow(unittest.TestCase):
 
 class TestIntegrationManagedTag(unittest.TestCase):
     def test_workflow_resources_share_the_management_tag(self):
-        tag = {"Key": "DatadogIntegrationManaged", "Value": "true"}
+        tag = {"Key": "datadog_integration_managed", "Value": "true"}
         for filename in ("main_workflow.yaml", "main_extended_workflow.yaml"):
             resources = template(filename)["Resources"]
             names = ["WorkflowStatusFunction", "DatadogIntegrationRoleStack", "ForwarderStack"]
