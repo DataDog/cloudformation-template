@@ -99,8 +99,8 @@ Resources:
     Properties:
       BucketName: !Ref CloudCostBucketName
       Tags:
-        - Key: datadog_integration_managed
-          Value: 'true'
+        - Key: datadog_cloud_integration
+          Value: 'aws'
 
   DDCloudCostBucketAccessPolicy:
     Condition: ShouldCreateCloudCostBucket

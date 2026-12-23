@@ -1,6 +1,6 @@
 ## 0.0.6
 
-Tag S3 buckets created for legacy CUR and CUR 2.0 with `datadog_integration_managed=true`. Existing buckets selected during setup are unchanged.
+Tag S3 buckets created for legacy CUR and CUR 2.0 with `datadog_cloud_integration=aws`. Existing buckets selected during setup are unchanged.
 
 ## 0.0.5
 

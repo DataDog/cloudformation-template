@@ -359,8 +359,8 @@ Resources:
     Type: "AWS::Lambda::Function"
     Properties:
       Tags:
-        - Key: datadog_integration_managed
-          Value: 'true'
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       Description: "Reports workflow status to Datadog"
       Role: !GetAtt WorkflowStatusLambdaExecutionRole.Arn
       Handler: "index.handler"
@@ -548,8 +548,8 @@ Resources:
     DependsOn: NotifyIAMRoleCreationStarted
     Properties:
       Tags:
-        - Key: datadog_integration_managed
-          Value: 'true'
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       TemplateURL: "https://<BUCKET_PLACEHOLDER>.s3.amazonaws.com/aws/<VERSION_PLACEHOLDER>/datadog_integration_role.yaml"
       Parameters:
         ExternalId: !Ref ExternalId
@@ -608,8 +608,8 @@ Resources:
     DependsOn: NotifyLogForwarderCreationStarted
     Properties:
       Tags:
-        - Key: datadog_integration_managed
-          Value: 'true'
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       TemplateURL: "https://datadog-cloudformation-template.s3.amazonaws.com/aws/forwarder/latest.yaml"
       Parameters:
         DdApiKey: !Ref APIKey
@@ -670,8 +670,8 @@ Resources:
     Condition: EnableAgentlessScanning
     Properties:
       Tags:
-        - Key: datadog_integration_managed
-          Value: 'true'
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       TemplateURL: !If
         - IsCrossAccountScanning
         - 'https://<BUCKET_PLACEHOLDER>.s3.amazonaws.com/aws/<VERSION_PLACEHOLDER>/datadog_agentless_delegate_role.yaml'
