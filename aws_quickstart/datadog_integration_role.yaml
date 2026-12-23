@@ -62,6 +62,9 @@ Resources:
             - EIAMPolicyActionWildcard
             - EIAMPolicyWildcardResource
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       AssumeRolePolicyDocument:
         Version: 2012-10-17
         Statement:
@@ -88,6 +91,9 @@ Resources:
     Type: AWS::CloudFormation::Stack
     DependsOn: DatadogIntegrationRole
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       TemplateURL: "https://<BUCKET_PLACEHOLDER>.s3.amazonaws.com/aws/<VERSION_PLACEHOLDER>/datadog_integration_permissions.yaml"
       Parameters:
         IAMRoleName: !Ref IAMRoleName

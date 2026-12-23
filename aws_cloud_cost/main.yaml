@@ -161,6 +161,9 @@ Resources:
     DependsOn: BucketWaitCondition
     Type: AWS::CUR::ReportDefinition
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       AdditionalSchemaElements:
         - RESOURCES
         - SPLIT_COST_ALLOCATION_DATA

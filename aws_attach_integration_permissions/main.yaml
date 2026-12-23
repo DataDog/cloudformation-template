@@ -24,6 +24,9 @@ Resources:
   DatadogAttachIntegrationPermissionsLambdaExecutionRole:
     Type: AWS::IAM::Role
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       AssumeRolePolicyDocument:
         Version: '2012-10-17'
         Statement:
@@ -54,6 +57,9 @@ Resources:
   DatadogAttachIntegrationPermissionsFunction:
     Type: AWS::Lambda::Function
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       Description: "A function to attach Datadog AWS integration permissions to an IAM role."
       Role: !GetAtt DatadogAttachIntegrationPermissionsLambdaExecutionRole.Arn
       Handler: "index.handler"

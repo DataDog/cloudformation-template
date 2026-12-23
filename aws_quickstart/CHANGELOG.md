@@ -1,6 +1,6 @@
 # 4.25.0 (December 23, 2026)
 
-- Tag the workflow status Lambda and the integration role, Forwarder, and Agentless Scanning nested stacks with `datadog_cloud_integration=aws` in `main_workflow.yaml` and `main_extended_workflow.yaml`.
+- Tag integration resources with `datadog_cloud_integration=aws`, including nested stacks and the instances, volumes and network interfaces launched by Agentless Scanning.
 
 # 4.24.0 (Dec 21, 2026)
 

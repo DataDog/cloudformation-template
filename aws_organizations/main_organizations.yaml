@@ -167,6 +167,9 @@ Resources:
   DatadogAPIHandlerLambdaExecutionRole:
     Type: AWS::IAM::Role
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
         Statement:
@@ -182,6 +185,9 @@ Resources:
   DatadogAttachIntegrationPermissionsLambdaExecutionRole:
     Type: AWS::IAM::Role
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       AssumeRolePolicyDocument:
         Version: '2012-10-17'
         Statement:
@@ -266,6 +272,9 @@ Resources:
   DatadogAPICallFunction:
     Type: "AWS::Lambda::Function"
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       Description: "A function to call the Datadog API."
       Role: !GetAtt DatadogAPIHandlerLambdaExecutionRole.Arn
       Handler: "index.handler"
@@ -573,6 +582,9 @@ Resources:
   DatadogAttachIntegrationPermissionsFunction:
     Type: AWS::Lambda::Function
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       Description: "A function to attach Datadog AWS integration permissions to an IAM role."
       Role: !GetAtt DatadogAttachIntegrationPermissionsLambdaExecutionRole.Arn
       Handler: "index.handler"
@@ -917,6 +929,9 @@ Resources:
             - EIAMPolicyActionWildcard
             - EIAMPolicyWildcardResource
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       AssumeRolePolicyDocument:
         Version: 2012-10-17
         Statement:

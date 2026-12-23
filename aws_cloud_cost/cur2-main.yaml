@@ -177,6 +177,9 @@ Resources:
     DependsOn: BucketWaitCondition
     Type: AWS::BCMDataExports::Export
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       Export:
         Name: !Ref CloudCostReportName
         DataQuery:

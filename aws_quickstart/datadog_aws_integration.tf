@@ -33,5 +33,6 @@ resource "aws_cloudformation_stack" "datadog-aws-integration" {
     DdApiKey        = var.dd_api_key
     DdForwarderName = var.dd_forwarder_name
   }
+  tags         = { datadog_cloud_integration = "aws" }
   template_url = "https://datadog-cloudformation-template.s3.amazonaws.com/aws/main.yaml"
 }

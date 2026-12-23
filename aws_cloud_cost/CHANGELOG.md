@@ -1,6 +1,6 @@
 ## 0.0.6
 
-Tag S3 buckets created for legacy CUR and CUR 2.0 with `datadog_cloud_integration=aws`. Existing buckets selected during setup are unchanged.
+Tag new S3 buckets, legacy CUR reports and CUR 2.0 exports with `datadog_cloud_integration=aws`. Existing buckets and reports selected during setup are unchanged.
 
 ## 0.0.5
 

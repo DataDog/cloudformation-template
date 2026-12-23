@@ -67,6 +67,9 @@ Resources:
             - E3002
             - E3003
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       AssumeRolePolicyDocument:
         Version: 2012-10-17
         Statement:

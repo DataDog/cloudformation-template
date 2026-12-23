@@ -342,6 +342,9 @@ Resources:
   WorkflowStatusLambdaExecutionRole:
     Type: AWS::IAM::Role
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       AssumeRolePolicyDocument:
         Version: '2012-10-17'
         Statement:
@@ -637,6 +640,9 @@ Resources:
     Type: AWS::CloudFormation::Stack
     Condition: ShouldForwardEvents
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       TemplateURL: "https://<BUCKET_PLACEHOLDER>.s3.amazonaws.com/aws/<VERSION_PLACEHOLDER>/datadog_agent_resource_update_forwarding.yaml"
       Parameters:
         APIKey: !Ref APIKey

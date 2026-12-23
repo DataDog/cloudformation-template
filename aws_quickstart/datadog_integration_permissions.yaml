@@ -78,6 +78,9 @@ Resources:
   DatadogAttachIntegrationPermissionsLambdaExecutionRole:
     Type: AWS::IAM::Role
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       AssumeRolePolicyDocument:
         Version: '2012-10-17'
         Statement:
@@ -159,6 +162,9 @@ Resources:
   DatadogAttachIntegrationPermissionsFunction:
     Type: AWS::Lambda::Function
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       Description: "A function to attach Datadog AWS integration permissions to an IAM role."
       Role: !GetAtt DatadogAttachIntegrationPermissionsLambdaExecutionRole.Arn
       Handler: "index.handler"
@@ -190,6 +196,9 @@ Resources:
     Type: AWS::IAM::Role
     Condition: IncludeEKS
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
         Statement:
@@ -254,6 +263,9 @@ Resources:
     Type: AWS::Lambda::Function
     Condition: IncludeEKS
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       Description: Accepts the free Datadog Operator AWS Marketplace agreement.
       Role: !GetAtt DatadogOperatorSubscriptionLambdaExecutionRole.Arn
       Handler: index.handler

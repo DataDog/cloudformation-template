@@ -41,6 +41,9 @@ Resources:
   DatadogAccountLevelLogsStackSetAdministrationRole:
     Type: AWS::IAM::Role
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       RoleName: "DatadogAccountLevelLogsStackSetAdministrationRole"
       AssumeRolePolicyDocument:
         Version: '2012-10-17'
@@ -63,6 +66,9 @@ Resources:
   DatadogAccountLevelLogsStackSetExecutionRole:
     Type: AWS::IAM::Role
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       RoleName: "DatadogAccountLevelLogsStackSetExecutionRole"
       AssumeRolePolicyDocument:
         Version: '2012-10-17'
@@ -133,6 +139,9 @@ Resources:
   LogsBackupBucket:
     Type: AWS::S3::Bucket
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       BucketName: !Sub "datadog-account-level-logs-stream-backup-${AWS::AccountId}"
       BucketEncryption:
         ServerSideEncryptionConfiguration:
@@ -154,6 +163,9 @@ Resources:
   LogsBackupBucketAssumeRole:
     Type: AWS::IAM::Role
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
         Statement:
@@ -185,6 +197,9 @@ Resources:
   CloudWatchLogsRole:
     Type: 'AWS::IAM::Role'
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       AssumeRolePolicyDocument:
         Version: '2012-10-17'
         Statement:
@@ -228,6 +243,9 @@ Resources:
   FirehoseLogsRole:
     Type: AWS::IAM::Role
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       AssumeRolePolicyDocument:
         Version: '2012-10-17'
         Statement:
@@ -270,6 +288,9 @@ Resources:
   DatadogAccountLevelLogsStackSet:
     Type: AWS::CloudFormation::StackSet
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       StackSetName: DatadogAccountLevelLogs
       Capabilities:
         - CAPABILITY_IAM

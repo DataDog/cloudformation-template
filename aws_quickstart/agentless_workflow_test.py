@@ -69,16 +69,28 @@ class TestAgentlessWorkflow(unittest.TestCase):
 
 
 class TestIntegrationManagedTag(unittest.TestCase):
-    def test_workflow_resources_share_the_management_tag(self):
+    def test_integration_resources_are_tagged_even_when_installed_standalone(self):
+        # These resources appear on the cloud map or pass tags to nested stacks.
+        types = {
+            "AWS::CloudFormation::Stack",
+            "AWS::CloudFormation::StackSet",
+            "AWS::Lambda::Function",
+            "AWS::S3::Bucket",
+        }
         tag = {"Key": "datadog_cloud_integration", "Value": "aws"}
-        for filename in ("main_workflow.yaml", "main_extended_workflow.yaml"):
-            resources = template(filename)["Resources"]
-            names = ["WorkflowStatusFunction", "DatadogIntegrationRoleStack", "ForwarderStack"]
-            if filename == "main_extended_workflow.yaml":
-                names.append("DatadogAgentlessScanning")
-            for name in names:
-                with self.subTest(template=filename, resource=name):
-                    self.assertIn(tag, resources[name]["Properties"].get("Tags", []))
+        for path in Path(__file__).resolve().parents[1].glob("aws*/*.yaml"):
+            for name, resource in template(path)["Resources"].items():
+                if resource["Type"] in types:
+                    with self.subTest(template=path, resource=name):
+                        self.assertIn(tag, resource["Properties"].get("Tags", []))
+
+    def test_scanner_tags_the_resources_it_launches(self):
+        scanner = template("datadog_agentless_scanning.yaml")
+        launch = scanner["Resources"]["ScannerLaunchTemplate"]["Properties"]
+        specs = launch["LaunchTemplateData"]["TagSpecifications"]
+        for spec in specs:
+            with self.subTest(resource=spec["ResourceType"]):
+                self.assertIn({"Key": "datadog_cloud_integration", "Value": "aws"}, spec["Tags"])
 
 
 class TestResourceUpdateForwardingContract(unittest.TestCase):

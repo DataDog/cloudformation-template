@@ -99,6 +99,9 @@ Resources:
   DatadogIntegrationPermissionsStack:
     Type: AWS::CloudFormation::Stack
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       TemplateURL: "https://<BUCKET_PLACEHOLDER>.s3.amazonaws.com/aws/<VERSION_PLACEHOLDER>/datadog_integration_permissions.yaml"
       Parameters:
         IAMRoleName: !Ref IAMRoleName
@@ -111,6 +114,9 @@ Resources:
     Type: AWS::CloudFormation::Stack
     Condition: ShouldForwardEvents
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       TemplateURL: "https://<BUCKET_PLACEHOLDER>.s3.amazonaws.com/aws/<VERSION_PLACEHOLDER>/datadog_agent_resource_update_forwarding.yaml"
       Parameters:
         APIKey: !Ref APIKey

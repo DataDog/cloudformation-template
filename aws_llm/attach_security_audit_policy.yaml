@@ -9,6 +9,9 @@ Resources:
   DatadogResourceCollectionPermissionHandlerLambdaExecutionRole:
     Type: AWS::IAM::Role
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       AssumeRolePolicyDocument:
         Version: '2012-10-17'
         Statement:
@@ -43,6 +46,9 @@ Resources:
   SecurityAuditFunction:
     Type: AWS::Lambda::Function
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       Handler: index.handler
       Runtime: python3.14
       Role: !GetAtt DatadogResourceCollectionPermissionHandlerLambdaExecutionRole.Arn

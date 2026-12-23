@@ -55,10 +55,16 @@ Resources:
   AWSConfigTopic:
     Type: AWS::SNS::Topic
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       TopicName: AWSConfigChangesTopic
   ConfigBucket:
     Type: AWS::S3::Bucket
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       BucketName: !Sub ${AWS::StackName}-bucket-${AWS::AccountId}
       BucketEncryption:
         ServerSideEncryptionConfiguration:
@@ -88,6 +94,9 @@ Resources:
   ConfigRole:
     Type: AWS::IAM::Role
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       AssumeRolePolicyDocument:
         Version: '2012-10-17'
         Statement:
@@ -121,6 +130,9 @@ Resources:
   FailedConfigsBucket:
     Type: AWS::S3::Bucket
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       BucketName: !Sub ${AWS::StackName}-failedcon-${AWS::AccountId}
       BucketEncryption:
         ServerSideEncryptionConfiguration:
@@ -150,6 +162,9 @@ Resources:
   ConfigDeliveryStream:
     Type: AWS::KinesisFirehose::DeliveryStream
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       DeliveryStreamName: ConfigChangesStream
       HttpEndpointDestinationConfiguration:
         CloudWatchLoggingOptions:
@@ -185,6 +200,9 @@ Resources:
   SubscriptionRole:
     Type: AWS::IAM::Role
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       AssumeRolePolicyDocument:
         Version: '2012-10-17'
         Statement:
@@ -213,6 +231,9 @@ Resources:
   DeliveryStreamRole:
     Type: AWS::IAM::Role
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       AssumeRolePolicyDocument:
         Version: '2012-10-17'
         Statement:
@@ -253,6 +274,9 @@ Resources:
   ConfigDeliveryStreamLogGroup:
     Type: AWS::Logs::LogGroup
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       LogGroupClass: STANDARD
       LogGroupName: /aws/kinesisfirehose/configdeliverystream
       RetentionInDays: 30
