@@ -217,6 +217,8 @@ Resources:
       Description: Datadog API Key for the Datadog Agentless Scanner
       SecretString: !Ref 'DatadogAPIKey'
       Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
         - Key: Datadog
           Value: 'true'
         - Key: DatadogAgentlessScanner
@@ -240,6 +242,8 @@ Resources:
           Description: All traffic
           IpProtocol: 'tcp'
       Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
         - Key: Datadog
           Value: 'true'
         - Key: DatadogAgentlessScanner
@@ -251,6 +255,8 @@ Resources:
       TagSpecifications:
         - ResourceType: launch-template
           Tags:
+            - Key: datadog_cloud_integration
+              Value: 'aws'
             - Key: Datadog
               Value: 'true'
             - Key: DatadogAgentlessScanner
@@ -265,6 +271,8 @@ Resources:
         TagSpecifications:
           - ResourceType: instance
             Tags:
+              - Key: datadog_cloud_integration
+                Value: 'aws'
               - Key: Datadog
                 Value: 'true'
               - Key: Name
@@ -273,12 +281,16 @@ Resources:
                 Value: 'true'
           - ResourceType: network-interface
             Tags:
+              - Key: datadog_cloud_integration
+                Value: 'aws'
               - Key: Datadog
                 Value: 'true'
               - Key: DatadogAgentlessScanner
                 Value: 'true'
           - ResourceType: volume
             Tags:
+              - Key: datadog_cloud_integration
+                Value: 'aws'
               - Key: Datadog
                 Value: 'true'
               - Key: DatadogAgentlessScanner
@@ -718,6 +730,8 @@ Resources:
         - !Ref 'ScannerAgentPolicyReadApiKeySecret'
       Description: Role used by the Datadog agentless scanner instance
       Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
         - Key: Datadog
           Value: 'true'
         - Key: DatadogAgentlessScanner
@@ -750,6 +764,8 @@ Resources:
         - !If [OfflineModeEnabled, !Ref 'ScannerDelegateOfflineRolePolicy', !Ref 'AWS::NoValue']
       Description: Role assumed by the Datadog Agentless scanner agent to perform scans
       Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
         - Key: DatadogAgentlessScanner
           Value: 'true'
         - Key: Datadog
@@ -775,6 +791,9 @@ Resources:
       TerminationPolicies:
         - Default
       Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
+          PropagateAtLaunch: false
         - Key: Datadog
           Value: 'true'
           PropagateAtLaunch: false
@@ -793,6 +812,8 @@ Resources:
     Properties:
       Domain: vpc
       Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
         - Key: Name
           Value: DatatogAgentlessScanner
         - Key: Datadog
@@ -805,6 +826,8 @@ Resources:
     Condition: CreateVPCResources
     Properties:
       Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
         - Key: DatadogAgentlessScanner
           Value: 'true'
         - Key: Name
@@ -818,6 +841,8 @@ Resources:
     Properties:
       SubnetId: !Ref 'VPCSubnetPublic'
       Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
         - Key: Datadog
           Value: 'true'
         - Key: DatadogAgentlessScanner
@@ -848,6 +873,9 @@ Resources:
     Type: AWS::EC2::RouteTable
     Condition: CreateVPCResources
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       VpcId: !GetAtt 'VPCSubnetPublic.VpcId'
 
   VPCRouteTablePublic:
@@ -856,6 +884,8 @@ Resources:
     Properties:
       VpcId: !GetAtt 'VPCSubnetPublic.VpcId'
       Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
         - Key: Name
           Value: DatatogAgentlessScanner-public
         - Key: DatadogAgentlessScanner
@@ -869,6 +899,8 @@ Resources:
     Properties:
       VpcId: !GetAtt 'VPCSubnetPublic.VpcId'
       Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
         - Key: Datadog
           Value: 'true'
         - Key: DatadogAgentlessScanner
@@ -896,6 +928,8 @@ Resources:
     Properties:
       GroupDescription: VPC endpoint security group
       Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
         - Key: DatadogAgentlessScanner
           Value: 'true'
         - Key: Datadog
@@ -920,6 +954,8 @@ Resources:
       VpcId: !GetAtt 'VPCSubnetPrivate.VpcId'
       MapPublicIpOnLaunch: false
       Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
         - Key: DatadogAgentlessScanner
           Value: 'true'
         - Key: Datadog
@@ -939,6 +975,8 @@ Resources:
       VpcId: !Ref 'VPC'
       MapPublicIpOnLaunch: false
       Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
         - Key: DatadogAgentlessScanner
           Value: 'true'
         - Key: Datadog
@@ -957,6 +995,9 @@ Resources:
     Type: AWS::EC2::VPCEndpoint
     Condition: CreateVPCResources
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       VpcEndpointType: Gateway
       VpcId: !GetAtt 'VPCSubnetPublic.VpcId'
       ServiceName: !Sub 'com.amazonaws.${AWS::Region}.s3'
@@ -970,6 +1011,9 @@ Resources:
     Type: AWS::EC2::VPCEndpoint
     Condition: CreateVPCResources
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       VpcEndpointType: Interface
       VpcId: !GetAtt 'VPCSubnetPublic.VpcId'
       ServiceName: !Sub 'com.amazonaws.${AWS::Region}.lambda'
@@ -984,6 +1028,9 @@ Resources:
     Type: AWS::EC2::VPCEndpoint
     Condition: CreateVPCResources
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       VpcEndpointType: Interface
       VpcId: !GetAtt 'VPCSubnetPublic.VpcId'
       ServiceName: !Sub 'com.amazonaws.${AWS::Region}.ebs'
@@ -1003,6 +1050,8 @@ Resources:
       EnableDnsHostnames: true
       InstanceTenancy: default
       Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
         - Key: Name
           Value: DatatogAgentlessScanner
         - Key: Datadog
@@ -1013,6 +1062,9 @@ Resources:
   LambdaExecutionRoleDatadogAgentlessAPICall:
     Type: AWS::IAM::Role
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       AssumeRolePolicyDocument:
         Version: '2012-10-17'
         Statement:
@@ -1076,6 +1128,9 @@ Resources:
   DatadogAgentlessAPICallFunction:
     Type: "AWS::Lambda::Function"
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       Description: "A function to call the Datadog Agentless API."
       Role: !GetAtt LambdaExecutionRoleDatadogAgentlessAPICall.Arn
       Handler: "index.handler"

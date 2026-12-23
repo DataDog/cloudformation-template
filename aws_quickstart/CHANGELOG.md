@@ -1,3 +1,7 @@
+# 4.25.0 (December 23, 2026)
+
+- Tag integration resources with `datadog_cloud_integration=aws`, including nested stacks and the instances, volumes and network interfaces launched by Agentless Scanning.
+
 # 4.24.0 (Dec 21, 2026)
 
 - Add `us7.datadoghq.com` site support. Affects `main_v2.yaml`, `main_workflow.yaml`, `main_extended.yaml`, `main_extended_workflow.yaml`, `main_agent_installation.yaml`, and `datadog_integration_api_call_v2.yaml`.

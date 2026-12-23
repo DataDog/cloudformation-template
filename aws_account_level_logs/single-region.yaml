@@ -47,6 +47,10 @@ Resources:
 
   DeliveryStreamLogGroup:
     Type: 'AWS::Logs::LogGroup'
+    Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
   DeliveryStreamLogStream:
     Type: 'AWS::Logs::LogStream'
     Properties:
@@ -59,6 +63,9 @@ Resources:
   DatadogDeliveryStream:
     Type: AWS::KinesisFirehose::DeliveryStream
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       DeliveryStreamType: DirectPut
       HttpEndpointDestinationConfiguration:
         RoleARN: !Ref FirehoseLogsRoleArn

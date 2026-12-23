@@ -211,6 +211,9 @@ Resources:
   WorkflowStatusLambdaExecutionRole:
     Type: AWS::IAM::Role
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       AssumeRolePolicyDocument:
         Version: '2012-10-17'
         Statement:
@@ -227,6 +230,9 @@ Resources:
   WorkflowStatusFunction:
     Type: "AWS::Lambda::Function"
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       Description: "Reports workflow status to Datadog"
       Role: !GetAtt WorkflowStatusLambdaExecutionRole.Arn
       Handler: "index.handler"
@@ -413,6 +419,9 @@ Resources:
     Type: AWS::CloudFormation::Stack
     DependsOn: NotifyIAMRoleCreationStarted
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       TemplateURL: "https://<BUCKET_PLACEHOLDER>.s3.amazonaws.com/aws/<VERSION_PLACEHOLDER>/datadog_integration_role.yaml"
       Parameters:
         ExternalId: !Ref ExternalId
@@ -471,6 +480,9 @@ Resources:
     Condition: InstallForwarder
     DependsOn: NotifyLogForwarderCreationStarted
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       TemplateURL: "https://datadog-cloudformation-template.s3.amazonaws.com/aws/forwarder/latest.yaml"
       Parameters:
         DdApiKey: !Ref APIKey
@@ -498,6 +510,9 @@ Resources:
     Type: AWS::CloudFormation::Stack
     Condition: ShouldForwardEvents
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       TemplateURL: "https://<BUCKET_PLACEHOLDER>.s3.amazonaws.com/aws/<VERSION_PLACEHOLDER>/datadog_agent_resource_update_forwarding.yaml"
       Parameters:
         APIKey: !Ref APIKey

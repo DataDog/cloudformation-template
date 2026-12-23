@@ -10,6 +10,9 @@ Resources:
   DatadogPolicyMacroMacroFunction:
     Type: AWS::Serverless::Function
     Properties:
+      Tags:
+        datadog_cloud_integration: 'aws'
+      PropagateTags: true
       Runtime: python3.14
       Handler: index.handler
       InlineCode: |

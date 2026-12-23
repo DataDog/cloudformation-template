@@ -211,6 +211,9 @@ Resources:
     DeletionPolicy: Retain
     UpdateReplacePolicy: Retain
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       BucketEncryption:
         ServerSideEncryptionConfiguration:
           - ServerSideEncryptionByDefault:
@@ -258,6 +261,9 @@ Resources:
   FirehoseLogGroup:
     Type: AWS::Logs::LogGroup
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       LogGroupName: !Sub "/aws/kinesisfirehose/${AWS::StackName}"
       RetentionInDays: 7
 
@@ -276,6 +282,9 @@ Resources:
   FirehoseRole:
     Type: AWS::IAM::Role
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
         Statement:
@@ -308,6 +317,9 @@ Resources:
   DeliveryStream:
     Type: AWS::KinesisFirehose::DeliveryStream
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       DeliveryStreamType: DirectPut
       HttpEndpointDestinationConfiguration:
         EndpointConfiguration:
@@ -390,6 +402,9 @@ Resources:
   EventRule:
     Type: AWS::Events::Rule
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       Description: >-
         Routes Lambda Durable Function execution status-change events to the
         Datadog Firehose delivery stream.
@@ -433,6 +448,9 @@ Resources:
   EventBridgeRole:
     Type: AWS::IAM::Role
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
         Statement:
