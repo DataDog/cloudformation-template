@@ -227,6 +227,9 @@ Resources:
   WorkflowStatusFunction:
     Type: "AWS::Lambda::Function"
     Properties:
+      Tags:
+        - Key: DatadogIntegrationManaged
+          Value: 'true'
       Description: "Reports workflow status to Datadog"
       Role: !GetAtt WorkflowStatusLambdaExecutionRole.Arn
       Handler: "index.handler"
@@ -413,6 +416,9 @@ Resources:
     Type: AWS::CloudFormation::Stack
     DependsOn: NotifyIAMRoleCreationStarted
     Properties:
+      Tags:
+        - Key: DatadogIntegrationManaged
+          Value: 'true'
       TemplateURL: "https://<BUCKET_PLACEHOLDER>.s3.amazonaws.com/aws/<VERSION_PLACEHOLDER>/datadog_integration_role.yaml"
       Parameters:
         ExternalId: !Ref ExternalId
@@ -471,6 +477,9 @@ Resources:
     Condition: InstallForwarder
     DependsOn: NotifyLogForwarderCreationStarted
     Properties:
+      Tags:
+        - Key: DatadogIntegrationManaged
+          Value: 'true'
       TemplateURL: "https://datadog-cloudformation-template.s3.amazonaws.com/aws/forwarder/latest.yaml"
       Parameters:
         DdApiKey: !Ref APIKey

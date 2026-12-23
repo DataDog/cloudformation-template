@@ -68,6 +68,19 @@ class TestAgentlessWorkflow(unittest.TestCase):
                 self.assertEqual(metadata["agentless_scanning"], {"Ref": "AgentlessScanning"})
 
 
+class TestIntegrationManagedTag(unittest.TestCase):
+    def test_workflow_resources_share_the_management_tag(self):
+        tag = {"Key": "DatadogIntegrationManaged", "Value": "true"}
+        for filename in ("main_workflow.yaml", "main_extended_workflow.yaml"):
+            resources = template(filename)["Resources"]
+            names = ["WorkflowStatusFunction", "DatadogIntegrationRoleStack", "ForwarderStack"]
+            if filename == "main_extended_workflow.yaml":
+                names.append("DatadogAgentlessScanning")
+            for name in names:
+                with self.subTest(template=filename, resource=name):
+                    self.assertIn(tag, resources[name]["Properties"].get("Tags", []))
+
+
 class TestResourceUpdateForwardingContract(unittest.TestCase):
     def test_parent_parameters_exist_in_forwarding_template(self):
         child_parameters = template("datadog_agent_resource_update_forwarding.yaml")["Parameters"]

@@ -1,3 +1,7 @@
+# 4.25.0 (December 23, 2026)
+
+- Tag the workflow status Lambda and the integration role, Forwarder, and Agentless Scanning nested stacks with `DatadogIntegrationManaged=true` in `main_workflow.yaml` and `main_extended_workflow.yaml`.
+
 # 4.24.0 (Dec 21, 2026)
 
 - Add `us7.datadoghq.com` site support. Affects `main_v2.yaml`, `main_workflow.yaml`, `main_extended.yaml`, `main_extended_workflow.yaml`, `main_agent_installation.yaml`, and `datadog_integration_api_call_v2.yaml`.
