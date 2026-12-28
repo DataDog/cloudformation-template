@@ -1,4 +1,4 @@
-# version: 0.0.5
+# version: 0.0.6
 AWSTemplateFormatVersion: 2010-09-09
 Description: Datadog Cloud Cost Management Setup (CUR 2.0 / BCM Data Exports)
 Parameters:
@@ -122,6 +122,9 @@ Resources:
     Type: AWS::S3::Bucket
     Properties:
       BucketName: !Ref CloudCostBucketName
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
 
   DDCloudCostBucketAccessPolicy:
     Condition: ShouldCreateCloudCostBucket
@@ -174,6 +177,9 @@ Resources:
     DependsOn: BucketWaitCondition
     Type: AWS::BCMDataExports::Export
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       Export:
         Name: !Ref CloudCostReportName
         DataQuery:

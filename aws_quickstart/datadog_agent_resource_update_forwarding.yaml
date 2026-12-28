@@ -58,6 +58,9 @@ Resources:
   DDEventBridgeInvocationRole:
     Type: AWS::IAM::Role
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       AssumeRolePolicyDocument:
         Version: 2012-10-17
         Statement:
@@ -96,12 +99,17 @@ Resources:
                 Action: events:PutEvents
                 Resource: !Sub "arn:${AWS::Partition}:events:${AWS::Region}:${AWS::AccountId}:event-bus/default"
       Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
         - Key: datadog:primary-region
           Value: !Ref AWS::Region
   DDEventForwardingRuleEC2:
     Type: AWS::Events::Rule
     Condition: IncludeEC2
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       Name: datadog-agent-resource-update-rule-ec2
       Description: Forward EC2 CloudTrail events to the Datadog resource update intake
       State: ENABLED
@@ -133,6 +141,9 @@ Resources:
     Type: AWS::Events::Rule
     Condition: IncludeEKS
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       Name: datadog-agent-resource-update-rule-eks
       Description: Forward EKS CloudTrail events to the Datadog resource update intake
       State: ENABLED
@@ -163,6 +174,9 @@ Resources:
     Type: AWS::Events::Rule
     Condition: IncludeLAMBDA
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       Name: datadog-agent-resource-update-rule-lambda
       Description: Forward LAMBDA CloudTrail events to the Datadog resource update intake
       State: ENABLED

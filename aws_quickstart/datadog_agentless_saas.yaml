@@ -80,6 +80,9 @@ Resources:
   LambdaExecutionRoleDatadogAgentlessAPICall:
     Type: AWS::IAM::Role
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
         Statement:
@@ -134,6 +137,9 @@ Resources:
   DatadogAgentlessAPICallFunction:
     Type: "AWS::Lambda::Function"
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       Description: A function to call the Datadog Agentless API.
       Role: !GetAtt LambdaExecutionRoleDatadogAgentlessAPICall.Arn
       Handler: "index.handler"

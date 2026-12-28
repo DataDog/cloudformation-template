@@ -110,6 +110,9 @@ Resources:
     Type: AWS::CloudFormation::Stack
     Condition: ShouldInstallDatadogPolicyMacro
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       TemplateURL: 'https://<BUCKET_PLACEHOLDER>.s3.amazonaws.com/aws/datadog_policy_macro.yaml'
   # The IAM role for Datadog integration
   DatadogIntegrationRoleStack:
@@ -125,6 +128,8 @@ Resources:
         CloudSecurityPostureManagementPermissions: !Ref CloudSecurityPostureManagementPermissions
         DdAWSAccountId: !Ref DdAWSAccountId
       Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
         - # A trick to create a conditional dependency on DatadogPolicyMacroStack
           # https://stackoverflow.com/questions/34607476/cloudformation-apply-condition-on-dependson
           Key: 'DatadogPolicyMacroStackId'
@@ -139,6 +144,9 @@ Resources:
   ForwarderStack:
     Type: AWS::CloudFormation::Stack
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       TemplateURL: 'https://datadog-cloudformation-template.s3.amazonaws.com/aws/forwarder/latest.yaml'
       Parameters:
         DdApiKey: !Ref DdApiKey

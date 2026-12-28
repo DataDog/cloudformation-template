@@ -117,6 +117,9 @@ Resources:
   WorkflowStatusLambdaExecutionRole:
     Type: AWS::IAM::Role
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
         Statement:
@@ -133,6 +136,9 @@ Resources:
   WorkflowStatusFunction:
     Type: "AWS::Lambda::Function"
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       Description: "Reports storage management workflow status to Datadog"
       Role: !GetAtt WorkflowStatusLambdaExecutionRole.Arn
       Handler: "index.handler"
@@ -272,6 +278,9 @@ Resources:
     Type: AWS::IAM::Role
     DependsOn: NotifyStackStarted
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
         Statement:
@@ -309,6 +318,9 @@ Resources:
   InventoryConfigFunction:
     Type: AWS::Lambda::Function
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       Runtime: python3.12
       Handler: index.handler
       Timeout: 300
@@ -787,6 +799,9 @@ Resources:
     Condition: ShouldInstallForwarder
     DependsOn: NotifyForwarderInstallStarted
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       TemplateURL: "https://datadog-cloudformation-template.s3.amazonaws.com/aws/forwarder/latest.yaml"
       Parameters:
         DdApiKey: !Ref DdApiKey

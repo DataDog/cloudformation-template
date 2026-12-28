@@ -55,6 +55,9 @@ Resources:
   DatadogStreamStackSetAdministrationRole:
     Type: AWS::IAM::Role
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       RoleName: "DatadogStreamStackSetAdministrationRole"
       AssumeRolePolicyDocument:
         Version: '2012-10-17'
@@ -77,6 +80,9 @@ Resources:
   DatadogStreamStackSetExecutionRole:
     Type: AWS::IAM::Role
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       RoleName: "DatadogStreamStackSetExecutionRole"
       AssumeRolePolicyDocument:
         Version: '2012-10-17'
@@ -166,6 +172,9 @@ Resources:
   ServiceRole:
     Type: "AWS::IAM::Role"
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       RoleName: "DatadogServiceRole"
       AssumeRolePolicyDocument:
         Version: 2012-10-17
@@ -196,6 +205,9 @@ Resources:
   DatadogMetricStreamRole:
     Type: AWS::IAM::Role
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       RoleName: "DatadogMetricStreamRole"
       AssumeRolePolicyDocument:
         Version: 2012-10-17
@@ -222,6 +234,9 @@ Resources:
   DatadogStreamStackSet:
     Type: AWS::CloudFormation::StackSet
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       StackSetName: DatadogStreams
       PermissionModel: SELF_MANAGED
       AdministrationRoleARN: !GetAtt DatadogStreamStackSetAdministrationRole.Arn

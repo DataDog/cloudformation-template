@@ -1,4 +1,4 @@
-# version: 0.0.5
+# version: 0.0.6
 AWSTemplateFormatVersion: 2010-09-09
 Description: Datadog Cloud Cost Management Setup
 Parameters:
@@ -98,6 +98,9 @@ Resources:
     Type: AWS::S3::Bucket
     Properties:
       BucketName: !Ref CloudCostBucketName
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
 
   DDCloudCostBucketAccessPolicy:
     Condition: ShouldCreateCloudCostBucket
@@ -158,6 +161,9 @@ Resources:
     DependsOn: BucketWaitCondition
     Type: AWS::CUR::ReportDefinition
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       AdditionalSchemaElements:
         - RESOURCES
         - SPLIT_COST_ALLOCATION_DATA

@@ -120,6 +120,9 @@ Resources:
   DatadogStreamLogs:
     Type: AWS::Logs::LogGroup
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       LogGroupName: "datadog-metric-stream"
       RetentionInDays: 14
   HTTPLogStream:
@@ -135,6 +138,9 @@ Resources:
   DatadogStreamBackupBucket:
     Type: AWS::S3::Bucket
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       BucketName: !Sub "datadog-aws-metric-stream-backup-${AWS::AccountId}-${AWS::Region}"
       BucketEncryption:
         ServerSideEncryptionConfiguration:
@@ -182,6 +188,8 @@ Resources:
             LogGroupName: !Ref DatadogStreamLogs
             LogStreamName: "s3_backup"
       Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
         - Key: "Team"
           Value: "aws-integration"
         - Key: "StreamAccountID"
@@ -189,6 +197,9 @@ Resources:
   DatadogMetricStreamAllNamespaces:
     Type: AWS::CloudWatch::MetricStream
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       Name: "datadog-metrics-stream"
       FirehoseArn: !GetAtt DatadogMetricKinesisFirehose.Arn
       RoleArn: !Ref StreamRoleArn

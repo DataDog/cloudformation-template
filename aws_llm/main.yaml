@@ -29,6 +29,9 @@ Resources:
     Type: AWS::CloudFormation::Stack
     Condition: AttachSecurityAuditPolicyCondition
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       TemplateURL: "https://<BUCKET_PLACEHOLDER>.s3.amazonaws.com/aws_llm/<VERSION_PLACEHOLDER>/attach_security_audit_policy.yaml"
       Parameters:
         DatadogIntegrationRole: !Ref DatadogIntegrationRole
@@ -36,6 +39,9 @@ Resources:
     Type: AWS::CloudFormation::Stack
     Condition: AddLLMObservabilityPermissionsCondition
     Properties:
+      Tags:
+        - Key: datadog_cloud_integration
+          Value: 'aws'
       TemplateURL: "https://<BUCKET_PLACEHOLDER>.s3.amazonaws.com/aws_llm/<VERSION_PLACEHOLDER>/add_llm_observability_permissions.yaml"
       Parameters:
         DatadogIntegrationRole: !Ref DatadogIntegrationRole
