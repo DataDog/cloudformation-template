@@ -15,6 +15,7 @@ on:
       - "aws_organizations/main_organizations.yaml"
       - "aws_organizations/release.sh"
       - "aws_organizations/version.txt"
+      - "aws_wif_intake_secret/**"
   pull_request:
     paths:
       - "**.py"
@@ -29,6 +30,7 @@ on:
       - "aws_organizations/main_organizations.yaml"
       - "aws_organizations/release.sh"
       - "aws_organizations/version.txt"
+      - "aws_wif_intake_secret/**"
 
 jobs:
   agentless_api_call_test:
@@ -68,3 +70,8 @@ jobs:
         run: |
           cd aws_organizations
           python -B -m unittest agentless_saas_test.py packaging_test.py -v
+      - name: Run WIF intake secret seeder tests
+        run: |
+          python -m pip install boto3
+          cd aws_wif_intake_secret
+          python -B -m unittest wif_secret_seeder_test.py dd_wif_secret_helper_test.py -v
